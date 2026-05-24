@@ -1,19 +1,14 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
 
-// Replace these with your Firebase project config
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyD6YbvfW4OwB7G0CE9vIN-itGBb__tHpck",
+  authDomain: "alemtiaz-clinic.firebaseapp.com",
+  projectId: "alemtiaz-clinic",
+  storageBucket: "alemtiaz-clinic.firebasestorage.app",
+  messagingSenderId: "275701117078",
+  appId: "1:275701117078:web:ab7f83670f5837a30d52b7"
 };
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
-export { app };
-export const auth = null; // Using custom auth for MVP

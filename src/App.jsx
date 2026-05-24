@@ -1,28 +1,56 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
+import { db } from "./firebase";
+import { collection, onSnapshot, query, orderBy } from "firebase/firestore";
 import Login from "./components/Login";
 import Dashboard from "./components/Dashboard";
-import { AppProvider } from "./AppContext";
+
+export const AppCtx = createContext(null);
+export const useAppCtx = () => useContext(AppCtx);
+
+const USERS = {
+  doctor:  { password: "clinic123", role: "gp",  label: "General Practitioner" },
+  gastro:  { password: "gastro123", role: "gastro", label: "Dr. Salem Thaniah" },
+  labtech: { password: "lab123",    role: "lab", label: "Lab Technician" },
+};
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [role, setRole] = useState(null);
+  const [patients, setPatients] = useState([]);
+  const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem("clinic_user");
-    if (stored) {
-      const p = JSON.parse(stored);
-      setUser(p.username); setRole(p.role);
-    }
+    const stored = localStorage.getItem("v6_user");
+    if (stored) setUser(JSON.parse(stored));
     setLoading(false);
   }, []);
 
-  if (loading) return <div className="loading-screen"><div className="loader-ring"></div></div>;
-  if (!user) return <Login onLogin={(u, r) => { setUser(u); setRole(r); localStorage.setItem("clinic_user", JSON.stringify({ username: u, role: r })); }} />;
+  useEffect(() => {
+    if (!user) return;
+    const u1 = onSnapshot(query(collection(db, "patients"), orderBy("createdAt", "desc")),
+      s => setPatients(s.docs.map(d => ({ id: d.id, ...d.data() }))));
+    const u2 = onSnapshot(query(collection(db, "bookings"), orderBy("datetime", "asc")),
+      s => setBookings(s.docs.map(d => ({ id: d.id, ...d.data() }))));
+    return () => { u1(); u2(); };
+  }, [user]);
+
+  const login = (username, pwd) => {
+    const u = USERS[username.toLowerCase()];
+    if (!u || u.password !== pwd) return "Invalid credentials";
+    const userData = { username: username.toLowerCase(), role: u.role, label: u.label };
+    setUser(userData);
+    localStorage.setItem("v6_user", JSON.stringify(userData));
+    return null;
+  };
+
+  const logout = () => { setUser(null); localStorage.removeItem("v6_user"); };
+
+  if (loading) return <div className="splash"><div className="spin lg"></div></div>;
+  if (!user) return <Login onLogin={login} />;
 
   return (
-    <AppProvider>
-      <Dashboard user={user} role={role} onLogout={() => { setUser(null); setRole(null); localStorage.removeItem("clinic_user"); }} />
-    </AppProvider>
+    <AppCtx.Provider value={{ user, patients, bookings }}>
+      <Dashboard onLogout={logout} />
+    </AppCtx.Provider>
   );
 }
